@@ -15,3 +15,18 @@ export function pgSslOptions(connectionString: string, env: Record<string, strin
 	const ca = env.DATABASE_CA_CERT?.trim();
 	return ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: true };
 }
+
+/**
+ * Pool options for a connection string: the URL without `sslmode`, plus the TLS policy above. pg lets
+ * `sslmode` in the URL replace the `ssl` option, which silently drops DATABASE_CA_CERT today and will
+ * stop verifying once pg gives `require` its libpq meaning, so the URL must not carry it.
+ */
+export function pgConnectionConfig(
+	connectionString: string,
+	env: Record<string, string | undefined> = process.env,
+): { connectionString: string; ssl: PgSsl } {
+	return {
+		connectionString: connectionString.replace(/([?&])sslmode=[^&#]*&?/g, '$1').replace(/[?&]$/, ''),
+		ssl: pgSslOptions(connectionString, env),
+	};
+}
