@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { pgSslOptions } from './pg-ssl';
 import { onWorkers } from './runtime';
 
 /**
@@ -158,9 +159,7 @@ async function connect(): Promise<Query> {
 		const pool = new Pool({
 			connectionString: process.env.DATABASE_URL,
 			max: 5,
-			ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL)
-				? undefined
-				: { rejectUnauthorized: false },
+			ssl: pgSslOptions(process.env.DATABASE_URL),
 		});
 		await pool.query(SCHEMA);
 		return async (text, params = []) => (await pool.query(text, params)).rows;

@@ -90,6 +90,8 @@ npm run dev                       # http://localhost:3000, connector at http://l
 
 With no `DATABASE_URL`, data lives in an embedded Postgres under `.data/`.
 
+A remote `DATABASE_URL` is reached over TLS with the server certificate verified. Managed Postgres (Neon, Supabase, RDS) needs nothing extra; for a private CA, put its PEM in `DATABASE_CA_CERT`. Verification is skipped only if the URL itself says `sslmode=no-verify`.
+
 ### Full local Robinhood Chain loop (no real funds)
 
 ```bash
