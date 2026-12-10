@@ -29,6 +29,9 @@
     "directory": "packages/mcp"
   },
   "homepage": "https://promptpad.fun",
+  "bugs": {
+    "url": "https://github.com/nirholas/promptpad/issues"
+  },
   "mcpName": "io.github.nirholas/promptpad",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0"

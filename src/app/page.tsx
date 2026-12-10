@@ -8,6 +8,18 @@ import { syncRegistry } from '@/lib/launches';
 
 export const dynamic = 'force-dynamic';
 
+const STRUCTURED_DATA = JSON.stringify({
+	'@context': 'https://schema.org',
+	'@type': 'SoftwareApplication',
+	name: 'Promptpad',
+	url: SITE_URL,
+	description:
+		'Launch a token on Robinhood Chain or Solana straight from Claude or the site. Bonding curve, locked liquidity at graduation, creator fees to your wallet.',
+	applicationCategory: 'FinanceApplication',
+	operatingSystem: 'Web',
+	sameAs: ['https://github.com/nirholas/promptpad'],
+}).replace(/</g, '\\u003c');
+
 export default async function Home(props: PageProps<'/'>) {
 	const params = await props.searchParams;
 	await syncRegistry().catch((error) => console.error('registry sync failed', error));
@@ -71,6 +83,7 @@ export default async function Home(props: PageProps<'/'>) {
 
 	return (
 		<div className="wrap">
+			<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: STRUCTURED_DATA }} />
 			<HeroCarousel slides={slides} />
 			<StatBar />
 			<TokenBrowser params={params} basePath="/" />

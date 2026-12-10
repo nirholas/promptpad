@@ -15,7 +15,7 @@ export function GET() {
 		`- MCP endpoint (streamable HTTP): ${SITE_URL}/mcp`,
 		'- Claude: Settings, Connectors, Add custom connector, paste the endpoint.',
 		`- Claude Code: claude mcp add --transport http promptpad ${SITE_URL}/mcp`,
-		'- stdio clients: npx -y promptpad-mcp',
+		'- stdio clients: run packages/mcp/bin/promptpad-mcp.js from a clone of https://github.com/nirholas/promptpad (not published to npm yet).',
 		'',
 		'## MCP tools',
 		'',

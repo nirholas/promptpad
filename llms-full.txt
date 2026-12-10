@@ -26,7 +26,7 @@ The economics, identical in shape on both chains:
 
 On Robinhood Chain no wallet is ever exempt from the anti-snipe tax; the only untaxed buy is the creator's initial buy executed atomically inside the launch transaction. Wallet exemptions are how snipe taxes get gamed, so there are none.
 
-All Robinhood Chain values are constructor/owner settings with hard caps in the contract (trade fee at most 2%, launch fee at most 0.05 ETH, graduation fee at most 10%) and are snapshotted per token at launch. All Solana values live in [`src/lib/solana/curve-config.ts`](src/lib/solana/curve-config.ts), which is exactly what the config script writes on-chain.
+All Robinhood Chain values are constructor/owner settings with hard caps in the contract (trade fee at most 2%, launch fee at most 0.05 ETH, graduation fee at most 10%) and are snapshotted per token at launch. The Solana creator/platform split lives in [`src/lib/solana/pump.ts`](src/lib/solana/pump.ts) (`CREATOR_SHARE_BPS`, `PLATFORM_SHARE_BPS`); the curve and fee terms themselves are pump.fun's and are read live.
 
 ## How it works
 
@@ -191,15 +191,23 @@ cast send $F "transferOwnership(address)" <new owner> --rpc-url $RPC --account <
 cast send $F "acceptOwnership()" --rpc-url $RPC --account <new owner>
 ```
 
-## Claude connector and npm package
+## Claude connector and stdio bridge
 
-In Claude: settings, connectors, add custom connector, then paste `https://promptpad.fun/mcp`. Clients that start servers with `npx` (Claude Desktop, Cursor, Cline) use the stdio bridge in [`packages/mcp`](packages/mcp): `npx -y promptpad-mcp`. [`server.json`](server.json) is the MCP registry entry. The tools:
+In Claude: settings, connectors, add custom connector, then paste `https://promptpad.fun/mcp`. Clients that only start stdio servers (Claude Desktop, Cursor, Cline) can use the bridge in [`packages/mcp`](packages/mcp), which forwards to the hosted connector. It is not published to npm yet, so run it from a clone:
+
+```bash
+cd packages/mcp && npm install
+# client config: { "command": "node", "args": ["/path/to/promptpad/packages/mcp/bin/promptpad-mcp.js"] }
+```
+
+Set `PROMPTPAD_URL` to point the bridge at another deployment. [`server.json`](server.json) is the MCP registry entry. The tools:
 
 | tool | what it does |
 |---|---|
 | `launch_token` | validates a launch, returns a preview and a 24h checkout link; spends nothing |
 | `launch_status` | whether a prepared launch was signed; token address and links once it was |
 | `token_info` | live price, market cap, curve progress, claimable creator fees |
+| `trade_link` | a token page with a buy or sell prefilled for the user to sign; never trades |
 | `recent_launches` | the registry, filterable by chain or search |
 | `fee_schedule` | fee terms per chain, read from the chain |
 
@@ -211,8 +219,8 @@ In Claude: settings, connectors, add custom connector, then paste `https://promp
 | `src/app/` | pages (`/`, `/launch`, `/launch/[id]`, `/t/[chain]/[address]`, `/registry`, `/guide`), API routes, `/mcp` |
 | `src/lib/evm/`, `src/lib/solana/` | chain reads, transaction builders, the Solana economics |
 | `src/lib/launches.ts` | drafts, on-chain verification, registry and chain backfill |
-| `scripts/` | ABI generation, Solana config creation, Solana fee collection |
-| `packages/mcp/` | `promptpad-mcp`, the stdio bridge published to npm |
+| `scripts/` | ABI generation (`gen-abi.mjs`), Solana creator-fee payout (`solana-payout-all.ts`) |
+| `packages/mcp/` | `promptpad-mcp`, a stdio bridge to the hosted connector (run from a clone) |
 | `src/lib/origin.ts` | launch provenance: EIP-712 attestations and the Solana memo |
 | `wrangler.jsonc`, `open-next.config.ts` | Cloudflare Workers deployment |
 | `tests/` | vitest suites |

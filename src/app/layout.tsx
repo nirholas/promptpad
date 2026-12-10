@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 	title: { default: `${SITE_NAME}: launch a token from a prompt`, template: `%s · ${SITE_NAME}` },
 	description:
 		'Launch a token on Robinhood Chain or Solana straight from Claude or the site. Bonding curve, locked liquidity at graduation, creator fees to your wallet.',
+	alternates: { canonical: './' },
 	openGraph: { siteName: SITE_NAME, type: 'website' },
 	twitter: { card: 'summary_large_image' },
 };

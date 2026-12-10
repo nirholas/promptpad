@@ -2,6 +2,11 @@
   "name": "promptpad",
   "version": "0.1.0",
   "private": true,
+  "description": "Token launchpad and remote MCP connector: launch a token on Robinhood Chain or Solana from a prompt in Claude, on a bonding curve that graduates into locked liquidity.",
+  "keywords": ["token-launchpad", "launchpad", "mcp", "model-context-protocol", "claude", "bonding-curve", "robinhood-chain", "solana", "pump-fun", "nextjs", "cloudflare-workers"],
+  "homepage": "https://promptpad.fun",
+  "repository": { "type": "git", "url": "git+https://github.com/nirholas/promptpad.git" },
+  "bugs": { "url": "https://github.com/nirholas/promptpad/issues" },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

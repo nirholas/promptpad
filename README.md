@@ -1,9 +1,6 @@
-# promptpad 
+# promptpad
 
-<!-- three.ws:badges -->
-[![GitHub stars](https://img.shields.io/github/stars/nirholas/promptpad?style=flat&logo=github)](https://github.com/nirholas/promptpad/stargazers) [![Last commit](https://img.shields.io/github/last-commit/nirholas/promptpad?style=flat)](https://github.com/nirholas/promptpad/commits) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat)](https://github.com/nirholas/promptpad/pulls) [![AI agent friendly](https://img.shields.io/badge/AI%20agents-AGENTS.md%20%2B%20llms.txt-6d5dfc?style=flat)](https://github.com/nirholas/promptpad/blob/HEAD/AGENTS.md)
-<!-- /three.ws:badges -->
-
+promptpad is a token launchpad and remote MCP connector that lets you launch a token on Robinhood Chain or Solana from a prompt in Claude (or from a short web form), on a bonding curve that graduates into locked liquidity.
 
 **Live at [promptpad.fun](https://promptpad.fun)** · connector `https://promptpad.fun/mcp`
 
@@ -13,6 +10,16 @@
 | Solana | pump.fun program | closed until `NEXT_PUBLIC_SOLANA_TREASURY` is set |
 
 Launch a token from a prompt. Tell Claude (through a remote MCP connector) or fill in a short form, and the token goes live on **Robinhood Chain** or **Solana** on a bonding curve that graduates into locked liquidity. The launcher signs from their own wallet; the fee wallet they name earns the creator share of every trade forever.
+
+## Quick start
+
+Add the hosted connector, no install needed:
+
+- Claude (web or desktop): Settings, Connectors, Add custom connector, paste `https://promptpad.fun/mcp`.
+- Claude Code: `claude mcp add --transport http promptpad https://promptpad.fun/mcp`
+- Then ask: "launch a token called Night Owl, ticker OWL, on Robinhood Chain, fees to 0x...". Claude prepares and validates the launch and returns a checkout link. You open it, connect your wallet and sign. Nothing is deployed and nothing is spent before you sign.
+
+To run your own copy, see [Run locally](#run-locally).
 
 The economics, identical in shape on both chains:
 
@@ -27,7 +34,7 @@ The economics, identical in shape on both chains:
 
 On Robinhood Chain no wallet is ever exempt from the anti-snipe tax; the only untaxed buy is the creator's initial buy executed atomically inside the launch transaction. Wallet exemptions are how snipe taxes get gamed, so there are none.
 
-All Robinhood Chain values are constructor/owner settings with hard caps in the contract (trade fee at most 2%, launch fee at most 0.05 ETH, graduation fee at most 10%) and are snapshotted per token at launch. All Solana values live in [`src/lib/solana/curve-config.ts`](src/lib/solana/curve-config.ts), which is exactly what the config script writes on-chain.
+All Robinhood Chain values are constructor/owner settings with hard caps in the contract (trade fee at most 2%, launch fee at most 0.05 ETH, graduation fee at most 10%) and are snapshotted per token at launch. The Solana creator/platform split lives in [`src/lib/solana/pump.ts`](src/lib/solana/pump.ts) (`CREATOR_SHARE_BPS`, `PLATFORM_SHARE_BPS`); the curve and fee terms themselves are pump.fun's and are read live.
 
 ## How it works
 
@@ -194,15 +201,23 @@ cast send $F "transferOwnership(address)" <new owner> --rpc-url $RPC --account <
 cast send $F "acceptOwnership()" --rpc-url $RPC --account <new owner>
 ```
 
-## Claude connector and npm package
+## Claude connector and stdio bridge
 
-In Claude: settings, connectors, add custom connector, then paste `https://promptpad.fun/mcp`. Clients that start servers with `npx` (Claude Desktop, Cursor, Cline) use the stdio bridge in [`packages/mcp`](packages/mcp): `npx -y promptpad-mcp`. [`server.json`](server.json) is the MCP registry entry. The tools:
+In Claude: settings, connectors, add custom connector, then paste `https://promptpad.fun/mcp`. Clients that only start stdio servers (Claude Desktop, Cursor, Cline) can use the bridge in [`packages/mcp`](packages/mcp), which forwards to the hosted connector. It is not published to npm yet, so run it from a clone:
+
+```bash
+cd packages/mcp && npm install
+# client config: { "command": "node", "args": ["/path/to/promptpad/packages/mcp/bin/promptpad-mcp.js"] }
+```
+
+Set `PROMPTPAD_URL` to point the bridge at another deployment. [`server.json`](server.json) is the MCP registry entry. The tools:
 
 | tool | what it does |
 |---|---|
 | `launch_token` | validates a launch, returns a preview and a 24h checkout link; spends nothing |
 | `launch_status` | whether a prepared launch was signed; token address and links once it was |
 | `token_info` | live price, market cap, curve progress, claimable creator fees |
+| `trade_link` | a token page with a buy or sell prefilled for the user to sign; never trades |
 | `recent_launches` | the registry, filterable by chain or search |
 | `fee_schedule` | fee terms per chain, read from the chain |
 
@@ -214,11 +229,49 @@ In Claude: settings, connectors, add custom connector, then paste `https://promp
 | `src/app/` | pages (`/`, `/launch`, `/launch/[id]`, `/t/[chain]/[address]`, `/registry`, `/guide`), API routes, `/mcp` |
 | `src/lib/evm/`, `src/lib/solana/` | chain reads, transaction builders, the Solana economics |
 | `src/lib/launches.ts` | drafts, on-chain verification, registry and chain backfill |
-| `scripts/` | ABI generation, Solana config creation, Solana fee collection |
-| `packages/mcp/` | `promptpad-mcp`, the stdio bridge published to npm |
+| `scripts/` | ABI generation (`gen-abi.mjs`), Solana creator-fee payout (`solana-payout-all.ts`) |
+| `packages/mcp/` | `promptpad-mcp`, a stdio bridge to the hosted connector (run from a clone) |
 | `src/lib/origin.ts` | launch provenance: EIP-712 attestations and the Solana memo |
 | `wrangler.jsonc`, `open-next.config.ts` | Cloudflare Workers deployment |
 | `tests/` | vitest suites |
+
+## FAQ
+
+### What is promptpad?
+
+A launchpad for tokens on Robinhood Chain (chain id 4663) and Solana. You describe a token to Claude through the MCP connector at `https://promptpad.fun/mcp`, or fill in the form at [promptpad.fun/launch](https://promptpad.fun/launch). The token starts on a bonding curve and graduates into locked liquidity.
+
+### Do I need a wallet to launch a token from Claude?
+
+Yes, at the last step. The connector only prepares and validates the launch (name and ticker limits, ticker uniqueness, fee wallet format, a reachable public https logo) and returns a 24 hour checkout link. You connect your own wallet there and sign. Nothing is deployed and nothing is spent before you sign.
+
+### What does a launch cost?
+
+On Robinhood Chain the launch fee is 0.0005 ETH plus gas, and the trade fee is 1%. On Solana the launch fee is 0.01 SOL and trades follow pump.fun's fee schedule. Read the live numbers with the `fee_schedule` tool or `GET /api/fees`.
+
+### Who earns the trading fees?
+
+The fee wallet you name at launch earns 70% of the trade fee, and the platform treasury earns 30%. On Robinhood Chain that split is snapshotted per token at launch. On Solana it is a pump.fun fee-sharing config written in the launch bundle, which pump.fun then locks.
+
+### Can the liquidity be pulled?
+
+On Robinhood Chain, graduation mints a full-range Uniswap v3 position to `PadFactory`, which has no function to withdraw it. On Solana the coin graduates to PumpSwap on pump.fun's terms, where pump.fun locks the liquidity.
+
+### Which chains are open?
+
+Robinhood Chain is live. Solana is closed on promptpad.fun until `NEXT_PUBLIC_SOLANA_TREASURY` is set on the deployment; setting that value and rebuilding opens the lane.
+
+### How do I tell which tokens were launched from a prompt?
+
+Every launch the platform prepares is attested on chain: an EIP-712 `Launch` message the factory verifies on Robinhood Chain, and a signed memo in the launch bundle on Solana. `GET /api/launches?origin=prompt` lists them, and `/.well-known/launch-provenance.json` publishes the recipe to verify it from chain data alone.
+
+### Is there an npm package?
+
+The `promptpad-mcp` stdio bridge in `packages/mcp` is not published to npm yet. Use the hosted connector, or run the bridge from a clone as described above.
+
+### How do I run it myself?
+
+See [Run locally](#run-locally) and [Deploying your own](#deploying-your-own). Without a `DATABASE_URL` it uses an embedded Postgres (PGlite); on Cloudflare Workers it uses D1.
 
 ## Star History
 
@@ -256,4 +309,3 @@ Coding agents and LLM tooling can read this repo directly: [AGENTS.md](./AGENTS.
 </p>
 
 <!-- /nirholas:watermark -->
-https://promptpad.fun/

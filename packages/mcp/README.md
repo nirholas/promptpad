@@ -2,18 +2,22 @@
 
 Launch a token on **Robinhood Chain** or **Solana** from any MCP client. Describe the token in chat; the server validates it and returns a checkout link where you connect your own wallet, see the exact fee, and sign. Nothing is deployed and nothing is spent before you sign.
 
-This package is a small stdio bridge to the hosted MCP server, for clients that start servers with `npx`. Clients that support remote connectors (Claude on the web and desktop) can add `https://promptpad.fun/mcp` directly instead.
+This package is a small stdio bridge to the hosted MCP server, for clients that only start local stdio servers. It is not published to npm yet, so run it from a clone of the repository. Clients that support remote connectors (Claude on the web and desktop) can add `https://promptpad.fun/mcp` directly instead and skip this package.
 
 ## Use it
 
-Claude Desktop, Cursor, Cline, Windsurf and others:
+```bash
+git clone https://github.com/nirholas/promptpad && cd promptpad/packages/mcp && npm install
+```
+
+Then point Claude Desktop, Cursor, Cline, Windsurf or another stdio client at the script:
 
 ```json
 {
   "mcpServers": {
     "promptpad": {
-      "command": "npx",
-      "args": ["-y", "promptpad-mcp"]
+      "command": "node",
+      "args": ["/path/to/promptpad/packages/mcp/bin/promptpad-mcp.js"]
     }
   }
 }
@@ -28,6 +32,7 @@ Point it at another deployment with `"env": { "PROMPTPAD_URL": "https://<host>/m
 | `launch_token` | validates name, ticker, logo and fee wallet, and returns a preview plus a 24h checkout link |
 | `launch_status` | whether a prepared launch was signed, with its token address and links |
 | `token_info` | live price, market cap, curve progress and claimable creator fees |
+| `trade_link` | a token page with a buy or sell prefilled for the user to sign; never trades |
 | `recent_launches` | the registry, filterable by chain or search |
 | `fee_schedule` | launch, trade and graduation fees per chain, read from the chain |
 
