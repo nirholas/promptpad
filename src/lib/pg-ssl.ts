@@ -30,3 +30,10 @@ export function pgConnectionConfig(
 		ssl: pgSslOptions(connectionString, env),
 	};
 }
+
+/** Logs once per connection setup when the URL opted out of certificate verification. */
+export function warnIfUnverified(ssl: PgSsl, warn: (message: string) => void = console.warn): void {
+	if (ssl && !ssl.rejectUnauthorized) {
+		warn('[db] sslmode=no-verify: the Postgres server certificate is NOT being verified. Set DATABASE_CA_CERT or remove no-verify outside local testing.');
+	}
+}

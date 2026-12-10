@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { pgConnectionConfig, pgSslOptions } from '@/lib/pg-ssl';
+import { pgConnectionConfig, pgSslOptions, warnIfUnverified } from '@/lib/pg-ssl';
 
 describe('Postgres TLS options', () => {
 	it('verifies the server certificate of a remote database', () => {
@@ -58,5 +58,21 @@ describe('Postgres connection config', () => {
 			connectionString: 'postgresql://u:p@localhost:5432/db',
 			ssl: undefined,
 		});
+	});
+});
+
+describe('Postgres no-verify warning', () => {
+	it('warns when the URL opted out of verification', () => {
+		const warn = vi.fn();
+		warnIfUnverified(pgSslOptions('postgresql://u:p@db.example.com/db?sslmode=no-verify', {}), warn);
+		expect(warn).toHaveBeenCalledOnce();
+		expect(warn.mock.calls[0][0]).toMatch(/NOT being verified/);
+	});
+
+	it('stays quiet for a verified or a local connection', () => {
+		const warn = vi.fn();
+		warnIfUnverified(pgSslOptions('postgresql://u:p@db.example.com/db', {}), warn);
+		warnIfUnverified(pgSslOptions('postgresql://u:p@localhost/db', {}), warn);
+		expect(warn).not.toHaveBeenCalled();
 	});
 });

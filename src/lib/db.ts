@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { pgConnectionConfig } from './pg-ssl';
+import { pgConnectionConfig, warnIfUnverified } from './pg-ssl';
 import { onWorkers } from './runtime';
 
 /**
@@ -156,10 +156,9 @@ async function connect(): Promise<Query> {
 	if (onWorkers) return (await workersConnectionString()) ? connectWorkers() : d1Query();
 	if (process.env.DATABASE_URL) {
 		const { Pool } = await import('pg');
-		const pool = new Pool({
-			...pgConnectionConfig(process.env.DATABASE_URL),
-			max: 5,
-		});
+		const connection = pgConnectionConfig(process.env.DATABASE_URL);
+		warnIfUnverified(connection.ssl);
+		const pool = new Pool({ ...connection, max: 5 });
 		await pool.query(SCHEMA);
 		return async (text, params = []) => (await pool.query(text, params)).rows;
 	}
