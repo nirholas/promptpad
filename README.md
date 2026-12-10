@@ -256,3 +256,4 @@ Coding agents and LLM tooling can read this repo directly: [AGENTS.md](./AGENTS.
 </p>
 
 <!-- /nirholas:watermark -->
+https://promptpad.fun/
